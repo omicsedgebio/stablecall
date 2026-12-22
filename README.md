@@ -71,6 +71,11 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 .venv/bin/pytest -q && .venv/bin/ruff check src tests experiment
 ```
 
+## Contributors
+
+- Priyansh Pathak, [OmicsEdge](https://www.omicsedge.bio): concept, scientific direction
+- Claude (Anthropic): engineering and analysis assistance
+
 ## License
 
 MIT. Data used are public: Oxford Nanopore open data (giab_2025.01), Genome in a Bottle v4.2.1 benchmarks, UCSC hg38.
