@@ -9,19 +9,31 @@ A per-variant stability score for Oxford Nanopore data, learned from public refe
 <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-33568f"/>
 </p>
 
+## In one sentence
+
+Run the same nanopore data through the basecaller twice and some variant calls come out different; StableCall flags, call by call, which ones are likely to.
+
 ## The problem
 
-Basecalling turns the raw nanopore signal into DNA letters. It is a neural network, and its output is not fixed:
+<p align="center"><img src="docs/img/problem.svg" width="880" alt="The same raw signal, basecalled twice, reads six T bases in one run and five in the other. One run supports a deletion call at this site and the other does not."/></p>
 
-- **Different GPU, different reads.** Basecalling the same raw data on two GPU types left only 16% of reads identical, and SNP calls differed by about 10% in difficult regions ([dorado#617](https://github.com/nanoporetech/dorado/issues/617)). Oxford Nanopore confirmed that different GPU architectures take different paths through the network.
-- **Same GPU, different batch size or run.** Reported for Dorado 2.1.2 with v5 models ([dorado#1639](https://github.com/nanoporetech/dorado/issues/1639)).
-- **Different model or version.** hac vs sup, v4 vs v5: each changes the reads, and with them the variant and methylation calls ([dorado#1053](https://github.com/nanoporetech/dorado/issues/1053)).
+A nanopore sequencer does not read DNA letters directly. It records an electrical signal as each molecule passes through a pore, and a neural network (the **basecaller**, Dorado) turns that signal into letters. A variant caller then compares those letters with the reference genome.
 
-Labs that validate a nanopore test (for example under CAP/CLIA) need to state how much a result can move. Today a variant caller reports a quality score that says how confident it is *given these reads*. It does not say whether the call would still be there if the same molecules were basecalled again.
+The basecaller does not always give the same answer for the same signal. The letters can shift, most often in runs of one base (TTTTTT) and in repeats, when any of these changes:
+
+- **The GPU.** Basecalling the same raw data on two GPU types left only 16% of reads identical, and SNP calls differed by about 10% in difficult regions ([dorado#617](https://github.com/nanoporetech/dorado/issues/617)). Oxford Nanopore confirmed that different GPU architectures take different paths through the network.
+- **The batch size, or simply a second run on the same GPU.** Reported for Dorado 2.1.2 with v5 models ([dorado#1639](https://github.com/nanoporetech/dorado/issues/1639)).
+- **The model or its version** (hac vs sup, v4 vs v5). Each changes the reads, and with them the variant and methylation calls ([dorado#1053](https://github.com/nanoporetech/dorado/issues/1053)).
+
+When enough reads at one site change, the variant call at that site changes too (simplified in the animation above, which shows a single read).
+
+**Why it matters.** A lab that validates a nanopore test needs to state how much a result can move. The caller's quality score (QUAL) says how confident it is *given these reads*. It cannot say whether the call would still be there if the same molecules were basecalled again, and re-basecalling every sample several times to find out is slow and costly.
 
 ## What StableCall does
 
-For every variant call in a nanopore VCF, StableCall estimates the probability that the call **changes** (appears, disappears or changes genotype) when the same molecules are basecalled again with an equally valid configuration. You run one basecall; StableCall tells you which calls are fragile.
+<p align="center"><img src="docs/img/stablecall.svg" width="880" alt="A table of five variant calls. StableCall adds a probability that each call changes on re-basecalling; a deletion in a T run and an insertion in a repeat are marked fragile. Values are invented for illustration."/></p>
+
+You basecall once and call variants as usual. StableCall reads your BAM and VCF and adds, to every call, the probability that it **changes** (appears, disappears or changes genotype) if the same molecules were basecalled again with an equally valid configuration. The aim is to show where to spend confirmation effort: on the fragile calls, not on all of them. Whether the score is good enough for that is what the experiment below tests.
 
 ```mermaid
 flowchart LR
@@ -41,7 +53,7 @@ Oxford Nanopore's open dataset `giab_2025.01` holds seven Genome in a Bottle ref
 | **reproduce** | flowcell, same genome | would the call survive a re-run? |
 | **truth** | vs GIAB v4.2.1 benchmark | is the call right? (context only) |
 
-Calls are made with Clair3 (v1.2.0, ONT's matching models) and compared with `rtg vcfeval`, which matches variants by haplotype, so the same indel written two ways is not counted as a change. The model is trained leave-one-genome-out and must beat three baselines that need no model: the caller's QUAL, its GQ, and a genome-context model (homopolymer, repeat, GC), the kind of information difficulty maps such as GIAB stratifications and StratoMod already capture. If it does not beat them, we will say so.
+Calls are made with Clair3 (v1.2.0, ONT's matching models) and compared with `rtg vcfeval`, which matches variants by haplotype, so the same indel written two ways is not counted as a change. The model is trained leave-one-genome-out and must beat three simpler baselines: the caller's QUAL, its GQ, and a genome-context model (homopolymer, repeat, GC), the kind of information difficulty maps such as GIAB stratifications and StratoMod already capture. If it does not beat them, we will say so.
 
 Pipeline: [`experiment/`](experiment/), workflow [`experiment.yml`](.github/workflows/experiment.yml). Region slices of the public BAMs are read by HTTP range; nothing larger than a few hundred MB is moved per job. Cost: $0 on public-repository runners.
 

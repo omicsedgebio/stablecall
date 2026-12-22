@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 340" width="880" height="340" role="img" aria-labelledby="t d">
+<title id="t">What StableCall does: adds a probability that each call changes on re-basecalling</title>
+<desc id="d">A table of five variant calls from one basecall. StableCall scans each call and fills a bar showing the probability that the call changes if the same molecules are basecalled again. Calls in a long T run and a tandem repeat get high values and are marked fragile; the others are marked stable. The values are invented for illustration.</desc>
+<style>
+  .card{fill:var(--bg);stroke:var(--line)} .ahead{fill:var(--muted)}
+  :root{--bg:#ffffff;--ink:#1f2328;--muted:#59636e;--line:#d1d9e0;--soft:#f6f8fa;--blue:#33568f;--orange:#b0501c}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--ink:#e6edf3;--muted:#9198a1;--line:#3d444d;--soft:#151b23;--blue:#6f9ad6;--orange:#e0824f}}
+  text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;fill:var(--ink);font-size:14px}
+  .h{font-size:15px;font-weight:600}
+  .col{font-size:12px;font-weight:600;fill:var(--muted);letter-spacing:.04em}
+  .m{font-size:12px;fill:var(--muted)}
+  .rule{stroke:var(--line)}
+  .track{fill:var(--soft);stroke:var(--line)}
+  .bar{transform-box:fill-box;transform-origin:left center}
+  .lo{fill:var(--blue)} .hi{fill:var(--orange)}
+  .tlo{fill:var(--blue);font-weight:600} .thi{fill:var(--orange);font-weight:600}
+  .scan{fill:var(--blue);opacity:.08;animation:scan 9s infinite}
+  .r0{animation:r0 9s infinite}.r1{animation:r1 9s infinite}.r2{animation:r2 9s infinite}.r3{animation:r3 9s infinite}.r4{animation:r4 9s infinite}
+  .l0{animation:l0 9s infinite}.l1{animation:l1 9s infinite}.l2{animation:l2 9s infinite}.l3{animation:l3 9s infinite}.l4{animation:l4 9s infinite}
+  @keyframes scan{0%,6%{transform:translateY(0);opacity:0}8%{opacity:.08}8%,16%{transform:translateY(0)}22%,30%{transform:translateY(44px)}36%,44%{transform:translateY(88px)}50%,58%{transform:translateY(132px)}64%,72%{transform:translateY(176px)}78%,100%{transform:translateY(176px);opacity:0}}
+  @keyframes r0{0%,8%{transform:scaleX(0)}16%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes r1{0%,22%{transform:scaleX(0)}30%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes r2{0%,36%{transform:scaleX(0)}44%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes r3{0%,50%{transform:scaleX(0)}58%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes r4{0%,64%{transform:scaleX(0)}72%,95%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+  @keyframes l0{0%,14%{opacity:0}17%,95%{opacity:1}100%{opacity:0}}
+  @keyframes l1{0%,28%{opacity:0}31%,95%{opacity:1}100%{opacity:0}}
+  @keyframes l2{0%,42%{opacity:0}45%,95%{opacity:1}100%{opacity:0}}
+  @keyframes l3{0%,56%{opacity:0}59%,95%{opacity:1}100%{opacity:0}}
+  @keyframes l4{0%,70%{opacity:0}73%,95%{opacity:1}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.scan{animation:none;opacity:0}.r0,.r1,.r2,.r3,.r4,.l0,.l1,.l2,.l3,.l4{animation:none}}
+</style>
+<rect width="880" height="340" rx="12" class="card"/>
+
+<text class="h" x="30" y="40">Your VCF, from one basecall</text>
+<text class="h" x="500" y="40">StableCall adds: P(call changes on re-basecall)</text>
+
+<text class="col" x="30" y="76">CALL</text>
+<text class="col" x="120" y="76">VARIANT</text>
+<text class="col" x="270" y="76">SEQUENCE CONTEXT</text>
+<text class="col" x="500" y="76">0</text>
+<text class="col" x="755" y="76" text-anchor="end">1</text>
+<line class="rule" x1="20" y1="86" x2="860" y2="86"/>
+
+<rect class="scan" x="20" y="90" width="840" height="40" rx="6"/>
+
+<!-- rows: centre y = 110 + 44*i -->
+<g>
+  <text x="30" y="115">#1</text><text x="120" y="115">SNV</text><text x="270" y="115">plain sequence</text>
+  <rect class="track" x="500" y="103" width="255" height="14" rx="3"/>
+  <rect class="bar lo r0" x="500" y="103" width="10" height="14" rx="3"/>
+  <text class="tlo l0" x="770" y="115">0.04 stable</text>
+</g>
+<g>
+  <text x="30" y="159">#2</text><text x="120" y="159">1-bp deletion</text><text x="270" y="159">inside a 7-base T run</text>
+  <rect class="track" x="500" y="147" width="255" height="14" rx="3"/>
+  <rect class="bar hi r1" x="500" y="147" width="107" height="14" rx="3"/>
+  <text class="thi l1" x="770" y="159">0.42 fragile</text>
+</g>
+<g>
+  <text x="30" y="203">#3</text><text x="120" y="203">SNV</text><text x="270" y="203">plain sequence</text>
+  <rect class="track" x="500" y="191" width="255" height="14" rx="3"/>
+  <rect class="bar lo r2" x="500" y="191" width="15" height="14" rx="3"/>
+  <text class="tlo l2" x="770" y="203">0.06 stable</text>
+</g>
+<g>
+  <text x="30" y="247">#4</text><text x="120" y="247">2-bp insertion</text><text x="270" y="247">tandem repeat (CA)n</text>
+  <rect class="track" x="500" y="235" width="255" height="14" rx="3"/>
+  <rect class="bar hi r3" x="500" y="235" width="79" height="14" rx="3"/>
+  <text class="thi l3" x="770" y="247">0.31 fragile</text>
+</g>
+<g>
+  <text x="30" y="291">#5</text><text x="120" y="291">SNV</text><text x="270" y="291">low read depth</text>
+  <rect class="track" x="500" y="279" width="255" height="14" rx="3"/>
+  <rect class="bar lo r4" x="500" y="279" width="33" height="14" rx="3"/>
+  <text class="tlo l4" x="770" y="291">0.13 stable</text>
+</g>
+
+<line class="rule" x1="20" y1="308" x2="860" y2="308"/>
+<text class="m" x="30" y="328">Illustration with invented values. Real numbers will come from the experiment below.</text>
+</svg>
