@@ -72,8 +72,7 @@ def main() -> None:
     res: dict = {"primary_label": a.kind, "n_calls": len(rows), "flip_rate": None, "per_genome": {}, "pooled": {}}
     if not rows:
         (a.out / "results.json").write_text(json.dumps(res, indent=2))
-        print("no labelled calls")
-        return
+        raise SystemExit("no labelled calls: check the call and compare jobs")
     y = np.array([r["y"] for r in rows])
     res["flip_rate"] = round(float(y.mean()), 4)
     # Descriptive: are flips enriched among calls that are wrong against GIAB?
