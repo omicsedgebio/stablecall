@@ -57,7 +57,7 @@
   <rect class="box" x="340" y="84" width="290" height="72" rx="8"/>
   <text class="m" x="356" y="104">Run A</text>
   <rect class="box" x="340" y="214" width="290" height="72" rx="8"/>
-  <text class="m" x="356" y="234">Run B · other GPU, batch size or model</text>
+  <text class="m" x="356" y="234">Run B · other GPU type or model</text>
 </g>
 <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="ahead"/></marker></defs>
 

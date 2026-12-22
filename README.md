@@ -11,7 +11,7 @@ A per-variant stability score for Oxford Nanopore data, learned from public refe
 
 ## In one sentence
 
-Run the same nanopore data through the basecaller twice and some variant calls come out different; StableCall flags, call by call, which ones are likely to.
+Basecall the same nanopore data on a different GPU type or with a different model, and some variant calls come out different; StableCall flags, call by call, which ones are likely to.
 
 ## The problem
 
@@ -19,11 +19,12 @@ Run the same nanopore data through the basecaller twice and some variant calls c
 
 A nanopore sequencer does not read DNA letters directly. It records an electrical signal as each molecule passes through a pore, and a neural network (the **basecaller**, Dorado) turns that signal into letters. A variant caller then compares those letters with the reference genome.
 
-The basecaller does not always give the same answer for the same signal. The letters can shift, most often in runs of one base (TTTTTT) and in repeats, when any of these changes:
+The basecaller does not always give the same answer for the same signal. The letters can shift, most often in runs of one base (TTTTTT) and in repeats, when either of these changes:
 
-- **The GPU.** Basecalling the same raw data on two GPU types left only 16% of reads identical, and SNP calls differed by about 10% in difficult regions ([dorado#617](https://github.com/nanoporetech/dorado/issues/617)). Oxford Nanopore confirmed that different GPU architectures take different paths through the network.
-- **The batch size, or simply a second run on the same GPU.** Reported for Dorado 2.1.2 with v5 models ([dorado#1639](https://github.com/nanoporetech/dorado/issues/1639)).
-- **The model or its version** (hac vs sup, v4 vs v5). Each changes the reads, and with them the variant and methylation calls ([dorado#1053](https://github.com/nanoporetech/dorado/issues/1053)).
+- **The GPU type.** Oxford Nanopore states that results are not guaranteed to be identical across GPU architectures, because Dorado uses different optimised code for each ([dorado#1639](https://github.com/nanoporetech/dorado/issues/1639), Oct 2026). An earlier report found only 16% of reads identical between two GPU types, and SNP calls differing by about 10% in difficult regions ([dorado#617](https://github.com/nanoporetech/dorado/issues/617), still open; older Dorado version).
+- **The model.** Choosing hac or sup changes the reads, and so does each new model release (v5.0.0, then v5.2.0, v6.0.0 and v6.1.0 between 2024 and 2026). A lab that upgrades has to show its results still hold ([dorado#1053](https://github.com/nanoporetech/dorado/issues/1053) shows the same effect for methylation calls).
+
+What is *not* the problem: re-running on the same GPU with the same settings gives identical reads. An earlier report of run-to-run differences turned out to be read order in the output file ([dorado#1639](https://github.com/nanoporetech/dorado/issues/1639), Nov 2026), and Dorado 2.1.1–2.2.0 fixed several smaller sources of non-determinism. One report still found differences between batch sizes on one GPU type, for 40 low-quality reads.
 
 When enough reads at one site change, the variant call at that site changes too (simplified in the animation above, which shows a single read).
 
@@ -64,13 +65,13 @@ Pipeline: [`experiment/`](experiment/), workflow [`experiment.yml`](.github/work
 - [ ] Pilot: HG002, chr20:30–35 Mb
 - [ ] Full run: seven genomes, all of chr20; freeze protocol before it
 - [ ] `stablecall annotate` command and report
-- [ ] Hardware and batch-size perturbations (re-basecalling raw signal on CPU)
+- [ ] Model-version perturbations (v5 vs v6 models) and CPU vs GPU, by re-basecalling raw signal on CPU
 - [ ] Preprint, release, Zenodo DOI
 
 ## What it is not
 
 - Not a variant caller and not a replacement for validation. It adds a stability estimate to calls you already have.
-- v0.1 learns from model-tier changes (hac vs sup) and flowcell replicates. GPU-architecture and batch-size effects are the motivating case and are planned, not yet measured.
+- v0.1 learns from model-tier changes (hac vs sup) and flowcell replicates. Model-version and GPU-architecture effects are planned, not yet measured.
 - Trained on R10.4.1 human data from Dorado v5 basecalls; other chemistries and organisms are out of scope until tested.
 - Not for clinical use.
 
@@ -82,11 +83,6 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 ```bash
 .venv/bin/pytest -q && .venv/bin/ruff check src tests experiment
 ```
-
-## Contributors
-
-- Priyansh Pathak, [OmicsEdge](https://www.omicsedge.bio): concept, scientific direction
-- Claude (Anthropic): engineering and analysis assistance
 
 ## License
 
