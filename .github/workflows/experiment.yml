@@ -40,7 +40,7 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: sc
-          create-args: python=3.11 samtools=1.21 htslib=1.21 pysam numpy scikit-learn joblib
+          create-args: python=3.11 samtools htslib pysam numpy scikit-learn joblib
           channels: conda-forge,bioconda
       - run: pip install --no-deps -e .
       - run: experiment/call.sh ${{ matrix.sample }} ${{ matrix.flowcell }} ${{ matrix.model }} ${{ matrix.region }} ${{ matrix.rid }} calls
@@ -64,7 +64,7 @@ jobs:
       - uses: mamba-org/setup-micromamba@v2
         with:
           environment-name: sc
-          create-args: python=3.11 bcftools=1.21 htslib=1.21 bedtools rtg-tools
+          create-args: python=3.11 bcftools htslib bedtools rtg-tools
           channels: conda-forge,bioconda
       - uses: actions/download-artifact@v4
         with:
