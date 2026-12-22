@@ -25,10 +25,10 @@ For every variant call in a nanopore VCF, StableCall estimates the probability t
 
 ```mermaid
 flowchart LR
-  A[Your BAM + VCF<br/>one basecall] --> B[Per-call features<br/>QUAL, GQ, depth, allele fraction,<br/>homopolymer and repeat context,<br/>read-level evidence]
-  B --> C[Stability model<br/>trained on public genomes]
-  C --> D[VCF annotated with<br/>P&#40;call changes&#41;]
-  D --> E[Report: share of fragile calls,<br/>where they are]
+  A["Your BAM + VCF<br/>one basecall"] --> B["Per-call features<br/>QUAL, GQ, depth, allele fraction,<br/>homopolymer and repeat context,<br/>read-level evidence"]
+  B --> C["Stability model<br/>trained on public genomes"]
+  C --> D["VCF annotated with<br/>P(call changes)"]
+  D --> E["Report: share of fragile calls,<br/>where they are"]
 ```
 
 ## How the model is trained (all public data, run on GitHub Actions)
