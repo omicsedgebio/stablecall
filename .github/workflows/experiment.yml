@@ -1,0 +1,105 @@
+name: experiment
+# Re-basecalling stability experiment on public data (ONT open data giab_2025.01, GIAB v4.2.1).
+# Manual trigger only. Reads region slices of public BAMs by HTTP range; nothing is stored but
+# VCFs, per-call features and labels (workflow artifacts).
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        type: choice
+        options: [pilot, full]
+        default: pilot
+permissions:
+  contents: read
+concurrency:
+  group: experiment
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      calls: ${{ steps.p.outputs.calls }}
+      compares: ${{ steps.p.outputs.compares }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 experiment/plan.py ${{ inputs.scope }} >> "$GITHUB_OUTPUT"
+  call:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix: ${{ fromJSON(needs.plan.outputs.calls) }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: sc
+          create-args: python=3.11 samtools=1.21 htslib=1.21 pysam numpy scikit-learn joblib
+          channels: conda-forge,bioconda
+      - run: pip install --no-deps -e .
+      - run: experiment/call.sh ${{ matrix.sample }} ${{ matrix.flowcell }} ${{ matrix.model }} ${{ matrix.region }} ${{ matrix.rid }} calls
+      - uses: actions/upload-artifact@v4
+        with:
+          name: call-${{ matrix.sample }}-${{ matrix.flowcell }}-${{ matrix.model }}-${{ matrix.rid }}
+          path: calls/
+  compare:
+    needs: [plan, call]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.compares) }}
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: sc
+          create-args: python=3.11 bcftools=1.21 htslib=1.21 bedtools rtg-tools
+          channels: conda-forge,bioconda
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: call-${{ matrix.sample }}-*-${{ matrix.rid }}
+          path: calls
+          merge-multiple: true
+      - run: experiment/compare.sh ${{ matrix.sample }} ${{ matrix.region }} ${{ matrix.rid }} calls labels
+      - uses: actions/upload-artifact@v4
+        with:
+          name: labels-${{ matrix.sample }}-${{ matrix.rid }}
+          path: labels/
+  train:
+    needs: [plan, compare]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . joblib
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: call-*
+          path: calls
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: labels-*
+          path: labels
+          merge-multiple: true
+      - run: |
+          for k in repeat reproduce; do python experiment/train_eval.py --features calls --labels labels --out results/$k --kind $k; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results
+          path: results/
