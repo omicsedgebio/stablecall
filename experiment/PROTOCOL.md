@@ -1,4 +1,6 @@
-# Experiment protocol (DRAFT v0.1, not frozen)
+# Experiment protocol (DRAFT v0.1, never frozen: project stopped after the pilot)
+
+> **2026-12-22: stopped.** The pilot showed that calls which change under re-basecalling are mostly wrong calls, and that QUAL already ranks the correct calls that change about as well as the model. The full run was not done. See [`pilot/RESULTS.md`](pilot/RESULTS.md) and the README.
 
 Freeze after the pilot and before the full run. After freezing, changes go in a dated Amendments section.
 

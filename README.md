@@ -4,14 +4,30 @@
 A per-variant stability score for Oxford Nanopore data, learned from public reference genomes.</p>
 
 <p align="center">
-<img alt="status" src="https://img.shields.io/badge/status-pilot%20in%20progress-b0501c"/>
+<img alt="status" src="https://img.shields.io/badge/status-stopped%20after%20pilot%20(negative%20result)-59636e"/>
 <img alt="license" src="https://img.shields.io/badge/license-MIT-33568f"/>
 <img alt="python" src="https://img.shields.io/badge/python-3.11%2B-33568f"/>
 </p>
 
-## In one sentence
+## Result: stopped after the pilot
 
-Basecall the same nanopore data on a different GPU type or with a different model, and some variant calls come out different; StableCall flags, call by call, which ones are likely to.
+**StableCall did not find a gap worth a tool.** It set out to predict, call by call, which nanopore variant calls would change if the same molecules were basecalled again. The pilot (HG002, chr20:30–35 Mb, hac vs sup basecalls of the same signal, two flowcells) showed that:
+
+1. **Calls that change are mostly calls that are wrong.** Inside the GIAB benchmark regions, 69% of calls that changed between hac and sup were wrong against GIAB v4.2.1, against 0.9% of calls that did not change. Predicting instability is therefore mostly predicting error, which the variant caller's quality score and existing difficulty maps already do.
+2. **Correct calls rarely change, and QUAL already ranks those that do.** 1.3% of correct calls changed (0.2% of SNVs, 9.3% of indels). For correct indels, a model trained on one flowcell and tested on the other reached AUPRC 0.391; ranking by QUAL alone gave 0.402. That test favours the model (both flowcells share the same loci), so a full run was not expected to reverse it.
+3. **Most raw instability was a region effect.** 65% of all calls fell in the poorly mapped sequence next to the chr20 centromere, outside the GIAB benchmark, where 39% of calls changed. Inside the benchmark regions, 4.2% did.
+
+The parts of the problem that remain open, such as differences between GPU architectures, are engineering properties of the basecaller, not something a per-call score can fix. We stopped before the planned full run (seven genomes) rather than spend it on a question the pilot had already answered. All pilot numbers, the script that produces them and the data behind them: [`experiment/pilot/RESULTS.md`](experiment/pilot/RESULTS.md), [`experiment/pilot_analysis.py`](experiment/pilot_analysis.py), [`experiment/pilot/data/`](experiment/pilot/data/).
+
+Limits: one genome, one 5 Mb region, model-tier (hac vs sup) and flowcell changes only; GPU-to-GPU differences were not measured.
+
+The pipeline remains reusable: it reads region slices of Oxford Nanopore's public BAMs by HTTP range, calls variants with Clair3 and compares calls with `rtg vcfeval`, all on free GitHub Actions runners.
+
+The rest of this page describes the original aim and design.
+
+## The original aim, in one sentence
+
+Basecall the same nanopore data on a different GPU type or with a different model, and some variant calls come out different; StableCall was to flag, call by call, which ones are likely to.
 
 ## The problem
 
@@ -30,11 +46,11 @@ When enough reads at one site change, the variant call at that site changes too 
 
 **Why it matters.** A lab that validates a nanopore test needs to state how much a result can move. The caller's quality score (QUAL) says how confident it is *given these reads*. It cannot say whether the call would still be there if the same molecules were basecalled again, and re-basecalling every sample several times to find out is slow and costly.
 
-## What StableCall does
+## What StableCall set out to do
 
 <p align="center"><img src="docs/img/stablecall.svg" width="880" alt="A table of five variant calls. StableCall adds a probability that each call changes on re-basecalling; a deletion in a T run and an insertion in a repeat are marked fragile. Values are invented for illustration."/></p>
 
-You basecall once and call variants as usual. StableCall reads your BAM and VCF and adds, to every call, the probability that it **changes** (appears, disappears or changes genotype) if the same molecules were basecalled again with an equally valid configuration. The aim is to show where to spend confirmation effort: on the fragile calls, not on all of them. Whether the score is good enough for that is what the experiment below tests.
+You basecall once and call variants as usual. StableCall reads your BAM and VCF and adds, to every call, the probability that it **changes** (appears, disappears or changes genotype) if the same molecules were basecalled again with an equally valid configuration. The aim was to show where to spend confirmation effort: on the fragile calls, not on all of them. The pilot found that such a score adds little to the caller's own quality score (see Result above).
 
 ```mermaid
 flowchart LR
@@ -62,17 +78,14 @@ Pipeline: [`experiment/`](experiment/), workflow [`experiment.yml`](.github/work
 
 - [x] Feasibility: same molecules found in both basecalls (339 of 339 shared reads in a 200 kb test region differ in sequence between hac and sup)
 - [x] Pipeline: region fetch, Clair3, features, vcfeval labels, leave-one-genome-out evaluation
-- [ ] Pilot: HG002, chr20:30–35 Mb
-- [ ] Full run: seven genomes, all of chr20; freeze protocol before it
-- [ ] `stablecall annotate` command and report
-- [ ] Model-version perturbations (v5 vs v6 models) and CPU vs GPU, by re-basecalling raw signal on CPU
-- [ ] Preprint, release, Zenodo DOI
+- [x] Pilot: HG002, chr20:30–35 Mb ([results](experiment/pilot/RESULTS.md)): negative
+- Stopped: full run, `stablecall annotate` command, model-version and CPU/GPU perturbations, release
 
 ## What it is not
 
-- Not a variant caller and not a replacement for validation. It adds a stability estimate to calls you already have.
-- v0.1 learns from model-tier changes (hac vs sup) and flowcell replicates. Model-version and GPU-architecture effects are planned, not yet measured.
-- Trained on R10.4.1 human data from Dorado v5 basecalls; other chemistries and organisms are out of scope until tested.
+- Not a released tool. The code is research code from a stopped project; the trained pilot model is not provided for use.
+- Not a variant caller and not a replacement for validation.
+- Tested only on R10.4.1 human data from Dorado v5 basecalls.
 - Not for clinical use.
 
 ## Development
